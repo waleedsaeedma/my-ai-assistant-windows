@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:;">
+  <title>My AI Assistant: chats, tasks and settings</title>
+  <link rel="stylesheet" href="home.css">
+</head>
+<body>
+  <nav id="nav">
+    <div id="brand"><img src="icon-small.png" alt=""><span>My AI Assistant</span></div>
+    <button data-view="chats" class="active"><span class="i">💬</span>Chats</button>
+    <button data-view="tasks"><span class="i">⏰</span>Tasks</button>
+    <button data-view="activity"><span class="i">📜</span>Activity</button>
+    <button data-view="folders"><span class="i">🔒</span>Folders</button>
+    <button data-view="settings"><span class="i">⚙️</span>Settings</button>
+    <div class="grow"></div>
+    <button id="open-bar"><span class="i">⌨️</span>Open the bar</button>
+  </nav>
+  <main id="main"></main>
+  <div id="toast" hidden></div>
+  <script src="home.js"></script>
+</body>
+</html>

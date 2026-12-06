@@ -1,0 +1,32 @@
+# My AI Assistant: Python packages
+# Install with:  .venv\Scripts\python.exe -m pip install -r requirements.txt
+
+# Brain and agent
+langchain
+langgraph
+langchain-google-genai
+langchain-mcp-adapters
+python-dotenv
+langgraph-checkpoint-sqlite   # saved chats (chats.db)
+
+# Pop-up bar, tray icon, hotkey, notifications
+pywebview
+markdown-it-py
+pystray
+Pillow
+keyboard
+windows-toasts
+pywin32
+watchdog
+
+# Voice
+sounddevice
+numpy
+winrt-Windows.Media.SpeechSynthesis==4!10.0.28000.2957   # Windows voices (talk-back)
+
+# Web and files
+ddgs
+httpx
+beautifulsoup4
+pypdf
+python-docx

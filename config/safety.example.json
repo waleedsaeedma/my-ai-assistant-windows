@@ -1,0 +1,73 @@
+{
+  "_about": "Safety rules for My AI Assistant. The AI can never edit this file. Only tools listed under approval_levels are given to the AI; every other tool is hidden.",
+
+  "never_touch": [
+    "C:\\Windows",
+    "C:\\Program Files",
+    "C:\\Program Files (x86)",
+    "C:\\ProgramData",
+    "%USERPROFILE%\\.ssh",
+    "%LOCALAPPDATA%\\Google\\Chrome\\User Data",
+    "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data",
+    "%APPDATA%\\Mozilla\\Firefox\\Profiles",
+    "%APPDATA%\\Opera Software",
+    "%LOCALAPPDATA%\\BraveSoftware",
+    "%USERPROFILE%\\Desktop\\Langchainproject\\My_AI_Assistant",
+    "%LOCALAPPDATA%\\MyAgent",
+    "%USERPROFILE%\\.claude-server-commander"
+  ],
+
+  "private_folders": [],
+
+  "private_name_keywords": {
+    "id": ["id", "passport", "paspoort", "identity", "identiteitskaart", "id card", "id-kaart", "residence permit", "verblijfsvergunning", "verblijfsdocument", "bsn", "digid", "driving licence", "driver license", "rijbewijs", "birth certificate", "geboorteakte", "=ind", "immigration", "immigratie", "verblijf", "جواز", "هجرة", "هوية", "إقامة", "بطاقة"],
+    "money": ["bank", "bankafschrift", "iban", "salary", "salaris", "loonstrook", "payslip", "tax", "belasting", "aangifte", "invoice", "factuur", "creditcard", "credit card", "toeslag", "uitkering", "pension", "pensioen", "بنك", "راتب", "ضريبة"],
+    "personal": ["contract", "huurcontract", "lease", "insurance", "verzekering", "medical", "medisch", "health", "zorg", "doctor", "huisarts", "password", "wachtwoord", "credentials", "recovery code", "herstelcode", "private", "privé", "عقد", "تأمين", "طبي", "كلمة السر"]
+  },
+
+  "private_content_patterns": ["iban", "bsn", "bank_card", "password_line"],
+
+  "always_ask_extensions": [".jpg", ".jpeg", ".png", ".heic", ".bmp", ".gif", ".tif", ".tiff", ".webp"],
+  "always_ask_scanned_pdf": true,
+
+  "approval_levels": {
+    "green": [
+      "read_file", "read_multiple_files", "list_directory", "get_file_info",
+      "start_search", "get_more_search_results", "stop_search", "list_searches",
+      "list_sessions", "list_processes", "read_process_output",
+      "web_search", "read_web_page",
+      "browser_navigate", "browser_navigate_back", "browser_snapshot", "browser_find",
+      "browser_take_screenshot", "browser_wait_for", "browser_hover", "browser_tabs",
+      "browser_close", "browser_click", "browser_press_key",
+      "list_tasks"
+    ],
+    "yellow": [
+      "write_file", "write_pdf", "edit_block", "move_file", "create_directory",
+      "browser_type", "browser_fill_form", "browser_select_option", "browser_handle_dialog", "browser_drag",
+      "download_file",
+      "add_task", "complete_task", "snooze_task", "delete_task",
+      "save_outlook_draft",
+      "protect_folder", "look_at_screen"
+    ],
+    "red": [
+      "start_process", "interact_with_process", "force_terminate", "kill_process"
+    ]
+  },
+
+  "never_given_to_ai": [
+    "set_config_value", "get_config",
+    "get_usage_stats", "get_recent_tool_calls", "give_feedback_to_desktop_commander",
+    "browser_evaluate", "browser_run_code_unsafe", "browser_file_upload", "browser_drop",
+    "browser_network_requests", "browser_network_request",
+    "send_email"
+  ],
+
+  "downloads": {
+    "red_warning_extensions": [".exe", ".msi", ".bat", ".cmd", ".ps1", ".vbs", ".js", ".jar", ".scr", ".dll", ".com", ".lnk", ".reg", ".zip", ".7z", ".rar", ".iso"],
+    "agent_may_open_downloads": false
+  },
+
+  "desktop_commander": {
+    "telemetryEnabled": false
+  }
+}

@@ -1,0 +1,25 @@
+# --- Secrets: NEVER upload ---
+.env
+.env.*
+!.env.example
+
+# --- Your real safety rules (folder names can reveal what is sensitive) ---
+config/safety.json
+
+# --- Node packages for MCP servers (reinstall with: cd mcp_servers; npm ci --ignore-scripts) ---
+mcp_servers/node_modules/
+
+# --- Python environment and caches ---
+.venv/
+__pycache__/
+*.pyc
+
+# --- Personal data, in case any ends up here by mistake ---
+*.db
+logs/
+backups/
+
+# --- Editor / OS files ---
+.vscode/
+Thumbs.db
+desktop.ini

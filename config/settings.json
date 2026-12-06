@@ -1,0 +1,30 @@
+{
+  "assistant_name": "My AI Assistant",
+  "hotkey": "alt+a",
+  "selection_hotkey": "alt+shift+s",
+  "morning_summary": "08:00",
+  "watch_new_folders": true,
+
+  "model": {
+    "provider": "google",
+    "name": "gemini-3.5-flash-lite",
+    "fallback": "gemini-3.1-flash-lite"
+  },
+
+  "voice": {
+    "input": "gemini",
+    "talk_back": true,
+    "talk_back_only_when_spoken": true
+  },
+
+  "theme": "follow_windows",
+  "start_with_windows": true,
+  "folder_right_click_menu": true,
+  "save_chats": true,
+  "keep_chats_days": 30,
+  "show_my_work": true,
+  "reminder_snooze_minutes": 10,
+
+  "data_folder": "%LOCALAPPDATA%\\MyAgent",
+  "downloads_folder": "%USERPROFILE%\\Downloads\\Agent"
+}
