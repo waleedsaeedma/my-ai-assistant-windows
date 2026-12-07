@@ -16,7 +16,6 @@ import os
 import time
 from pathlib import Path
 
-from dotenv import load_dotenv
 from langchain.agents.middleware import AgentMiddleware
 from langchain_google_genai import ChatGoogleGenerativeAI
 
@@ -32,14 +31,15 @@ COOLDOWN_S = 5 * 60        # skip the main model this long after it fails
 
 
 def load_settings() -> dict:
-    return json.loads((ROOT / "config" / "settings.json").read_text(encoding="utf-8"))
+    import app_paths
+    return json.loads(app_paths.settings_path().read_text(encoding="utf-8"))
 
 
 def _api_key() -> str:
-    load_dotenv(ROOT / ".env")
-    key = os.getenv("GOOGLE_API_KEY", "").strip()
-    if not key or key == "paste-your-key-here":
-        raise RuntimeError("No Gemini key found. Paste it into .env after GOOGLE_API_KEY=")
+    from agent.keystore import get_key
+    key = get_key()          # Windows Credential Manager (or .env for developers); never os.environ
+    if not key:
+        raise RuntimeError("No Gemini key yet. Open the assistant's setup window to add it.")
     return key
 
 

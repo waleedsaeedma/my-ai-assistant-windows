@@ -71,7 +71,8 @@ def write_dc_config() -> None:
 def _client() -> MultiServerMCPClient:
     if not DC_ENTRY.exists():
         raise RuntimeError(f"Desktop Commander is not installed: {DC_ENTRY}")
-    node = shutil.which("node") or "node"
+    import app_paths
+    node = app_paths.node_exe()
     return MultiServerMCPClient({
         "desktop_commander": {
             "transport": "stdio",

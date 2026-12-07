@@ -29,6 +29,21 @@ Built with **LangGraph** (LangChain 1.x agents and middleware), the free **Gemin
 
 ![Settings window](docs/settings.png)
 
+## Install
+
+1. Download **MyAIAssistant-Setup-x.y.z.exe** from the [Releases](../../releases) page and run it.
+   No admin rights needed: it installs for your Windows user only.
+   - Windows may say *"Windows protected your PC"*: the installer isn't code-signed yet (that costs money).
+     Click **More info** → **Run anyway**.
+2. On first start, paste your own **free Gemini key**. The setup window links to
+   [Google AI Studio](https://aistudio.google.com/apikey) where you make one in a minute.
+   The key is checked with Google and kept in Windows Credential Manager (never in a file).
+3. Press **Alt+A** in any app.
+
+Needs Windows 10 (1809+) or 11, 64-bit, with Microsoft Edge (for the window and the browser tool).
+About 600 MB on disk. Read **[PRIVACY.md](PRIVACY.md)** first: your questions go to Google Gemini.
+To remove it: Windows Settings > Apps > My AI Assistant > Uninstall (it asks whether to delete your data too).
+
 ## How it works
 
 ```mermaid
@@ -178,16 +193,25 @@ Buttons must be clicked: Enter never approves anything.
 Every action is logged in `%LOCALAPPDATA%\MyAgent\logs\actions-<date>.jsonl`;
 files are backed up before changes in `%LOCALAPPDATA%\MyAgent\backups\` (kept 30 days).
 
-## Setup
+## Developer setup
 
 ```powershell
 python -m venv .venv
 .venv\Scripts\python.exe -m pip install -r requirements.txt
 cd mcp_servers; npm ci --ignore-scripts; cd ..   # Desktop Commander + Playwright MCP (pinned versions)
 # The browser uses your installed Microsoft Edge; nothing else is downloaded.
-copy .env.example .env      # then paste your Gemini key into .env
+copy .env.example .env      # then paste your Gemini key into .env (or start the app and use the setup window)
 .venv\Scripts\python.exe scripts\check_setup.py
 ```
+
+Build the installer (needs the steps above; downloads Inno Setup once, checking its signature):
+
+```powershell
+.venv\Scripts\python.exe scripts\build_installer.py   # -> dist\MyAIAssistant-Setup-<version>.exe
+```
+
+Installed copies keep settings in `%LOCALAPPDATA%\MyAgent\config` (updates add new settings and only
+ever make the safety rules stricter); from the source folder, `config\` is used.
 
 ## Tests
 
@@ -203,6 +227,7 @@ copy .env.example .env      # then paste your Gemini key into .env
 .venv\Scripts\python.exe scripts\test_desktop_app.py  # folder lists, settings, autostart/menu/shortcut, tray, saved chats
 .venv\Scripts\python.exe scripts\test_extras.py       # activity + restore, folder rules by chat, screen, selected text, folder watch, morning
 .venv\Scripts\python.exe scripts\test_brain.py        # the brain
+.venv\Scripts\python.exe scripts\test_install.py      # installed mode, settings after updates, key store (no AI)
 ```
 
 ## Try the brain (test chat)

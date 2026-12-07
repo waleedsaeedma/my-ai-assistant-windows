@@ -23,6 +23,18 @@ _user32 = ctypes.windll.user32
 _mutex = None  # kept alive for the whole run
 
 
+def is_running(name: str = "MyAIAssistant.SingleInstance") -> bool:
+    """Is a copy running? (Only looks; unlike single_instance() it never takes the lock.)"""
+    import ctypes
+    k32 = ctypes.windll.kernel32
+    k32.OpenMutexW.restype = ctypes.c_void_p
+    handle = k32.OpenMutexW(0x00100000, False, name)          # SYNCHRONIZE
+    if handle:
+        k32.CloseHandle(ctypes.c_void_p(handle))
+        return True
+    return False
+
+
 def single_instance(name: str = "MyAIAssistant.SingleInstance") -> bool:
     """True if this is the only running copy."""
     global _mutex

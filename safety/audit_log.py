@@ -17,8 +17,8 @@ _lock = threading.Lock()
 
 
 def _logs_dir() -> Path:
-    settings = json.loads((ROOT / "config" / "settings.json").read_text(encoding="utf-8"))
-    folder = Path(os.path.expandvars(settings["data_folder"])) / "logs"
+    import app_paths
+    folder = app_paths.data_dir() / "logs"
     folder.mkdir(parents=True, exist_ok=True)
     return folder
 

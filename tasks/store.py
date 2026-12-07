@@ -15,7 +15,9 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
 
-DB_PATH = Path(os.path.expandvars(r"%LOCALAPPDATA%\MyAgent\tasks.db"))
+import app_paths  # noqa: E402
+
+DB_PATH = app_paths.data_dir() / "tasks.db"
 _FMT = "%Y-%m-%d %H:%M"
 
 

@@ -254,6 +254,9 @@ function renderSettings() {
   header("Settings");
   const s = state.settings;
 
+  main.append(el("h2", "", "Your Gemini key"), keySetting(),
+    el("p", "note", "Free keys: aistudio.google.com/apikey. Changing the key takes effect right away."));
+
   main.append(el("h2", "", "Shortcut keys"),
     hotkeySetting("hotkey", "Open the bar", "From any app. Examples: alt+a, ctrl+shift+space"),
     hotkeySetting("selection_hotkey", "Ask about selected text",
@@ -289,7 +292,7 @@ function renderSettings() {
     button("Make desktop shortcut", "btn", async () => apply(await api.desktop_shortcut())),
     button("Remove from Windows…", "btn danger", async () => {
       if (confirm("Remove start-with-Windows, the shortcuts and the right-click menu?\n\nYour chats, tasks and settings stay. " +
-                  "You can put it back by starting main.py again.")) apply(await api.remove_from_windows());
+                  "Starting the assistant again puts them back.")) apply(await api.remove_from_windows());
     }));
   main.append(win);
 
@@ -298,13 +301,142 @@ function renderSettings() {
     el("p", "lead", `AI model: ${info.model} (backup: ${info.backup}). (free Gemini tier).`));
 }
 
+// ---------------------------------------------------------------- first start
+let setupStep = 1;   // 1 = add your key, 2 = make it yours, 0 = done
+
+function keyForm(onSaved) {
+  const box = el("div", "keyform");
+  const input = el("input");
+  input.type = "password";
+  input.placeholder = "Paste your key here";
+  input.autocomplete = "off";
+  input.spellcheck = false;
+  input.setAttribute("aria-label", "Gemini API key");
+  const show = button("Show", "btn", () => {
+    input.type = input.type === "password" ? "text" : "password";
+    show.textContent = input.type === "password" ? "Show" : "Hide";
+  });
+  const msg = el("div", "keymsg");
+  const save = button("Test & save", "btn primary", async () => {
+    save.disabled = true;
+    msg.className = "keymsg";
+    msg.textContent = "Checking the key with Google…";
+    const r = await api.save_key(input.value);
+    save.disabled = false;
+    msg.textContent = r.message;
+    msg.className = r.ok ? "keymsg good" : "keymsg bad";
+    if (r.ok) { input.value = ""; state = r; onSaved(r); }
+  });
+  input.addEventListener("keydown", (e) => { if (e.key === "Enter") save.click(); });
+  const row = el("div", "toolbar");
+  row.append(input, show, save);
+  box.append(row, msg);
+  return box;
+}
+
+function renderSetup() {
+  main.replaceChildren();
+  const wrap = el("div", "setup");
+  main.append(wrap);
+  const logo = el("img", "setup-logo");
+  logo.src = "icon-small.png";
+  logo.alt = "";
+  wrap.append(logo);
+
+  if (setupStep === 1) {
+    wrap.append(el("h1", "", "Welcome to My AI Assistant"),
+      el("p", "lead", "Your helper on Windows: press a key in any app and ask. It can work with your files, " +
+        "the web, reminders and your screen, and it asks you before anything risky."));
+
+    wrap.append(el("h2", "", "1. Get your free Gemini key"),
+      el("p", "", "The assistant thinks with Google Gemini. Every person uses their own free key: " +
+        "sign in with a Google account, click “Create API key”, and copy it."));
+    const open = el("div", "toolbar");
+    open.append(button("Open Google AI Studio ↗", "btn", () => api.open_page("key")));
+    wrap.append(open);
+
+    wrap.append(el("h2", "", "2. Paste it here"));
+    wrap.append(keyForm(() => { setupStep = 2; render(); }));
+    wrap.append(el("p", "note", "The key is kept in Windows Credential Manager, locked to your Windows account. " +
+      "It is never shown in full, never written to a file and never sent anywhere except to Google."));
+
+    const priv = el("div", "privacy");
+    priv.append(el("h2", "", "Good to know about privacy"),
+      el("p", "", "Your questions, and the files or screen pictures you allow, are sent to Google to get an answer. " +
+        "On the free tier, Google's terms say it may use this to improve its products, and people at Google may read it. " +
+        "For people in the EU/EEA, the UK and Switzerland, Google says it does not do this. " +
+        "So don't share anything you wouldn't want Google to see."),
+      el("p", "", "Everything else stays on this PC: your chats, tasks, settings and the assistant's activity log."));
+    const terms = button("Read Google's terms ↗", "btn small", () => api.open_page("terms"));
+    priv.append(terms);
+    wrap.append(priv);
+    return;
+  }
+
+  // step 2: make it yours
+  wrap.append(el("h1", "", "You're connected ✓"),
+    el("p", "lead", "A few choices. You can change all of them later in Settings."));
+  wrap.append(el("h2", "", "Private folders"),
+    el("p", "", "Folders with personal papers (ID, bank, health…)? Make them private: the assistant then asks you " +
+      "before reading any file in them. Built-in protection already covers Windows, Program Files and browser data."));
+  const priv = el("div", "list");
+  for (const f of state.folders.private) {
+    const row = el("div", "row");
+    const m = el("div", "main");
+    m.append(el("div", "path", f.path));
+    row.append(m);
+    priv.append(row);
+  }
+  const add = el("div", "toolbar");
+  add.append(button("Add a private folder…", "btn", async () => {
+    const path = await api.pick_folder();
+    if (path) apply(await api.add_folder("private", path));
+  }));
+  wrap.append(priv, add);
+
+  wrap.append(el("h2", "", "Windows"),
+    toggleSetting("start_with_windows", "Start with Windows", "Starts quietly in the tray when you log in."),
+    toggleSetting("folder_right_click_menu", "Folder right-click menu",
+                  "Right-click a folder → My AI Assistant → Ask about it / Make private / Never touch."));
+
+  const done = el("div", "toolbar");
+  done.append(button("Finish and open the bar", "btn primary", async () => {
+    setupStep = 0;
+    apply(await api.finish_setup());
+  }));
+  wrap.append(done, el("p", "note", `Tip: press ${(state.settings.hotkey || "alt+a").toUpperCase()} in any app to open the bar.`));
+}
+
+function keySetting() {
+  const row = el("div", "setting");
+  const m = el("div", "main");
+  const st = state.setup;
+  m.append(el("div", "", `Gemini key ${st.key}`),
+    el("div", "sub", st.from_env_file ? "From the .env file in the program folder (developer mode)."
+                                      : "Kept in Windows Credential Manager."));
+  row.append(m);
+  if (!st.from_env_file) {
+    const box = el("div");
+    row.append(button("Change…", "btn", () => {
+      box.replaceChildren(keyForm((r) => { toast(r.message); render(); }));
+    }));
+    const wrap = el("div");
+    wrap.append(row, box);
+    return wrap;
+  }
+  return row;
+}
+
 const VIEWS = { chats: renderChats, tasks: renderTasks, activity: renderActivity, folders: renderFolders,
                 settings: renderSettings };
 
 function render() {
   if (!state) return;
+  if (!state.setup.has_key) setupStep = Math.min(setupStep, 1);
+  const inSetup = setupStep > 0 && (!state.setup.has_key || setupStep === 2);
+  document.body.classList.toggle("in-setup", inSetup);
   const y = main.scrollTop;
-  VIEWS[view]();
+  (inSetup ? renderSetup : VIEWS[view])();
   main.scrollTop = y;
 }
 

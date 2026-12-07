@@ -12,7 +12,6 @@
     "%APPDATA%\\Mozilla\\Firefox\\Profiles",
     "%APPDATA%\\Opera Software",
     "%LOCALAPPDATA%\\BraveSoftware",
-    "%USERPROFILE%\\Desktop\\Langchainproject\\My_AI_Assistant",
     "%LOCALAPPDATA%\\MyAgent",
     "%USERPROFILE%\\.claude-server-commander"
   ],

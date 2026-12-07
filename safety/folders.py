@@ -22,7 +22,7 @@ _lock = threading.Lock()
 
 
 def _example_file() -> Path:
-    return guards.ROOT / "config" / "safety.example.json"
+    return guards.ROOT / "config" / "safety.example.json"     # (the defaults ship with the program)
 
 
 def _read() -> dict:
@@ -37,10 +37,12 @@ def _write(data: dict) -> None:
 
 
 def _built_in_never() -> set[str]:
+    places = {guards._norm(p) for p in guards.built_in_places()}
     try:
-        return {guards._norm(p) for p in json.loads(_example_file().read_text(encoding="utf-8"))["never_touch"]}
+        places |= {guards._norm(p) for p in json.loads(_example_file().read_text(encoding="utf-8"))["never_touch"]}
     except Exception:  # noqa: BLE001
-        return set()
+        pass
+    return places
 
 
 def _pretty(path: str) -> str:
@@ -73,9 +75,12 @@ def check_folder(path: str) -> tuple[str, str | None]:
 def listing() -> dict:
     data = _read()
     built_in = _built_in_never()
+    listed = [p for p in data.get("never_touch", [])]
+    have = {guards._norm(p) for p in listed}
+    extra = [p for p in guards.built_in_places() if guards._norm(p) not in have]
     return {
         "private": [{"path": shown(p), "locked": False} for p in data.get("private_folders", [])],
-        "never": [{"path": shown(p), "locked": guards._norm(p) in built_in} for p in data.get("never_touch", [])],
+        "never": [{"path": shown(p), "locked": guards._norm(p) in built_in} for p in [*extra, *listed]],
     }
 
 
@@ -89,7 +94,7 @@ def add(kind: str, path: str) -> tuple[bool, str]:
     n = guards._norm(p)
     with _lock:
         data = _read()
-        for root in data.get("never_touch", []):
+        for root in [*guards.built_in_places(), *data.get("never_touch", [])]:
             if guards.is_within(n, guards._norm(root)):
                 return False, f"{p} is already on the never-touch list (the strictest)."
         if kind == "private":

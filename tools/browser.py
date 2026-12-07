@@ -20,7 +20,6 @@ from __future__ import annotations
 import json
 import logging
 import os
-import shutil
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -31,7 +30,9 @@ from langchain_mcp_adapters.tools import load_mcp_tools
 ROOT = Path(__file__).resolve().parent.parent
 PW_ENTRY = ROOT / "mcp_servers" / "node_modules" / "@playwright" / "mcp" / "cli.js"
 POINTER_JS = Path(__file__).resolve().parent / "browser_pointer.js"
-BROWSER_DIR = Path(os.path.expandvars(r"%LOCALAPPDATA%\MyAgent\browser"))
+import app_paths  # noqa: E402
+
+BROWSER_DIR = app_paths.data_dir() / "browser"
 log = logging.getLogger("assistant.browser")
 
 SLOW_MO_MS = 350          # pause before each browser step, so you can follow it
@@ -79,7 +80,7 @@ def _client(config: Path) -> MultiServerMCPClient:
     return MultiServerMCPClient({
         "browser": {
             "transport": "stdio",
-            "command": shutil.which("node") or "node",
+            "command": app_paths.node_exe(),
             "args": [str(PW_ENTRY), "--config", str(config)],
             "env": {**os.environ, "NO_COLOR": "1", "PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD": "1"},
             "cwd": str(BROWSER_DIR / "work"),

@@ -12,7 +12,9 @@ import threading
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SETTINGS_FILE = ROOT / "config" / "settings.json"
+import app_paths  # noqa: E402
+
+SETTINGS_FILE = app_paths.settings_path()
 _lock = threading.Lock()
 
 # key -> (check, how it is stored). "voice.talk_back" = settings["voice"]["talk_back"].
@@ -46,8 +48,7 @@ def get(settings: dict, key: str, default=None):
 
 
 def data_folder(settings: dict | None = None) -> Path:
-    settings = settings or load()
-    return Path(os.path.expandvars(settings.get("data_folder", r"%LOCALAPPDATA%\MyAgent")))
+    return app_paths.data_dir()          # (the old "data_folder" setting is no longer used)
 
 
 def update(key: str, value) -> dict:

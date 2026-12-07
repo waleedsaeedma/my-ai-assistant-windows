@@ -90,3 +90,19 @@ button.icon:hover { background: var(--danger-bg); color: var(--danger); }
 #toast { position: fixed; right: 20px; bottom: 20px; max-width: 460px; padding: 10px 16px; border-radius: 6px;
          background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--accent);
          box-shadow: 0 6px 20px rgba(0,0,0,.3); }
+
+/* ---------- first start ---------- */
+body.in-setup #nav { display: none; }
+.setup { max-width: 640px; margin: 0 auto; padding-top: 8px; }
+.setup-logo { width: 56px; height: 56px; border-radius: 12px; margin-bottom: 10px; }
+.setup p { margin: 0 0 10px; }
+.keyform input[type="password"], .keyform input[type="text"] { flex: 1; font-family: Consolas, monospace; user-select: text; }
+.keyform button:disabled { opacity: .6; cursor: wait; }
+.keymsg { min-height: 20px; color: var(--muted); font-size: 13px; }
+.keymsg.good { color: #6ccb5f; }
+html[data-theme="light"] .keymsg.good { color: #0f7b0f; }
+.keymsg.bad { color: var(--danger); }
+.privacy { margin-top: 22px; padding: 4px 16px 14px; border: 1px solid var(--border); border-left: 4px solid var(--accent);
+           border-radius: 6px; background: var(--surface); }
+input[type="password"] { font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--border);
+  border-bottom: 2px solid var(--border); border-radius: 4px; padding: 6px 10px; outline: none; }

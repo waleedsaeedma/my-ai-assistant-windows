@@ -18,7 +18,16 @@ from functools import lru_cache
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SAFETY_FILE = ROOT / "config" / "safety.json"
+import app_paths  # noqa: E402
+
+SAFETY_FILE = app_paths.safety_path()
+
+
+def built_in_places() -> list[str]:
+    """Always never-touch, wherever the assistant is installed: its own program folder
+    and its data folder (settings, logs, backups, chats)."""
+    program = ROOT.parent if app_paths.INSTALLED else ROOT    # installed: also its Python and Node
+    return [str(program), str(app_paths.data_dir())]
 
 # Which argument of each Desktop Commander tool holds a file path.
 PATH_ARGS: dict[str, tuple[str, ...]] = {
@@ -75,7 +84,7 @@ def _load_rules(mtime: float) -> Rules:  # mtime: reload when safety.json change
     levels = data["approval_levels"]
     kws = [k.lower() for group in data["private_name_keywords"].values() for k in group]
     return Rules(
-        never_touch=tuple(_norm(p) for p in data["never_touch"]),
+        never_touch=tuple(dict.fromkeys(_norm(p) for p in [*built_in_places(), *data["never_touch"]])),
         private_folders=tuple(_norm(p) for p in data.get("private_folders", [])),
         keywords=tuple(kws),
         always_ask_ext=frozenset(e.lower() for e in data.get("always_ask_extensions", [])),

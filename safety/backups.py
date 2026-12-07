@@ -22,8 +22,8 @@ log = logging.getLogger("assistant.backups")
 
 
 def backup_root() -> Path:
-    settings = json.loads((ROOT / "config" / "settings.json").read_text(encoding="utf-8"))
-    return Path(os.path.expandvars(settings["data_folder"])) / "backups"
+    import app_paths
+    return app_paths.data_dir() / "backups"
 
 
 def _targets(tool: str, args: dict) -> list[str]:

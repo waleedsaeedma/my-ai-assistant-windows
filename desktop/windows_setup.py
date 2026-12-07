@@ -35,8 +35,11 @@ MENU_ITEMS = (
 
 
 def pythonw() -> Path:
-    """The venv's pythonw.exe (no black terminal window)."""
-    return ROOT / ".venv" / "Scripts" / "pythonw.exe"
+    """pythonw.exe (no black terminal window) next to the Python running us:
+    the venv's for developers, the bundled one when installed."""
+    import sys
+    here = Path(sys.executable).with_name("pythonw.exe")
+    return here if here.exists() else ROOT / ".venv" / "Scripts" / "pythonw.exe"
 
 
 def command(options: str = "") -> str:

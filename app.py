@@ -30,6 +30,7 @@ from markdown_it import MarkdownIt
 
 from langgraph.checkpoint.memory import InMemorySaver
 
+from agent import keystore
 from agent.brain import load_settings
 from agent.chats import SPOKEN, ChatIndex, chat_turns
 from agent.graph import build_assistant
@@ -99,7 +100,7 @@ SHOW_WORK_TOOLS = {"read_file", "read_multiple_files", "write_file", "edit_block
 
 
 def setup_logging(settings: dict) -> None:
-    logs = Path(os.path.expandvars(settings["data_folder"])) / "logs"
+    logs = settings_file.data_folder() / "logs"
     logs.mkdir(parents=True, exist_ok=True)
     handlers = [logging.FileHandler(logs / "app.log", encoding="utf-8")]
     if sys.stdout is not None:                     # pythonw has no console
@@ -139,6 +140,11 @@ def _full_path(args: dict) -> str:
     if isinstance(paths, list) and len(paths) == 1 and isinstance(paths[0], str):
         return paths[0]
     return ""
+
+
+# The only web pages the settings window can open.
+PAGES = {"key": "https://aistudio.google.com/apikey",            # make your free Gemini key
+         "terms": "https://ai.google.dev/gemini-api/terms"}      # Google's rules for the key
 
 
 class Bridge:
@@ -186,6 +192,9 @@ class HomeApi:
     def activity(self):                  return self._app.activity()
     def open_path(self, path):           show_in_explorer(str(path))
     def restore(self, backup, target):   return self._app.restore(str(backup), str(target))
+    def save_key(self, key):             return self._app.save_key(str(key))
+    def open_page(self, name):           webbrowser.open(PAGES.get(str(name), PAGES["key"]))   # fixed pages only
+    def finish_setup(self):              return self._app.finish_setup()
 
 
 class BarApp:
@@ -236,6 +245,9 @@ class BarApp:
         self.loop = asyncio.new_event_loop()
         threading.Thread(target=self.loop.run_forever, daemon=True, name="assistant-loop").start()
         self._stop: asyncio.Event | None = None
+        self._key_event: asyncio.Event | None = None
+        self._tools: list = []
+        self._checkpointer = None
 
         screen = webview.screens[0]
         self.screen_w, self.screen_h = screen.width, screen.height
@@ -274,7 +286,7 @@ class BarApp:
         asyncio.run_coroutine_threadsafe(self._engine(), self.loop)
         # The bar only shows our own local page, so a fixed storage folder (inside the
         # protected data folder) is fine, and avoids leftover temp folders.
-        storage = Path(os.path.expandvars(self.settings["data_folder"])) / "webview"
+        storage = self.data / "webview"
         webview.start(self._on_start, gui="edgechromium", private_mode=False,
                       storage_path=str(storage), debug=False)
         # Windows closed: give the tools (Desktop Commander, browser, chats.db) a few seconds
@@ -309,11 +321,43 @@ class BarApp:
                     tools += await stack.enter_async_context(starter(allowed=allowed))
                 except Exception:  # noqa: BLE001
                     log.exception("Could not start %s; continuing without it", name)
-            self.assistant = build_assistant(tools=tools, settings=self.settings, checkpointer=checkpointer)
-            log.info("Agent ready with %d tools", len(tools))
-            self._agent_ready.set()
+            self._tools, self._checkpointer = tools, checkpointer
+            self._key_event = asyncio.Event()
+            while not keystore.get_key() and not self._stop.is_set():
+                log.info("No Gemini key yet: waiting for the setup window")
+                self._key_event.clear()
+                waits = [asyncio.ensure_future(self._key_event.wait()), asyncio.ensure_future(self._stop.wait())]
+                _, pending = await asyncio.wait(waits, return_when=asyncio.FIRST_COMPLETED)
+                for w in pending:
+                    w.cancel()
+            if not self._stop.is_set():
+                self._build_agent()
             await self._stop.wait()
         self._engine_done.set()
+
+    def _build_agent(self) -> None:
+        self.assistant = build_assistant(tools=self._tools, settings=self.settings, checkpointer=self._checkpointer)
+        log.info("Agent ready with %d tools", len(self._tools))
+        self._agent_ready.set()
+
+    # ---------- first start: your own Gemini key ----------
+    def save_key(self, key: str) -> dict:
+        """The setup window / Settings: test the key with Google, then keep it in Credential Manager."""
+        ok, message = keystore.check_key(key)
+        if ok:
+            keystore.save_key(key)
+            log.info("Gemini key saved in Windows Credential Manager")
+            if self._agent_ready.is_set():           # a new key: rebuild with it (chats stay)
+                self.loop.call_soon_threadsafe(self._build_agent)
+            elif self._key_event is not None:        # the engine was waiting for it
+                self.loop.call_soon_threadsafe(self._key_event.set)
+            message = "The key works and is saved safely in Windows."
+        return self.home_state() | {"ok": ok, "message": message}
+
+    def finish_setup(self) -> dict:
+        threading.Thread(target=self.show, daemon=True).start()
+        key = str(self.settings.get("hotkey", "alt+a")).title()
+        return self.home_state() | {"message": f"All set! Press {key} in any app to open the bar."}
 
     def _on_start(self) -> None:
         if not self._page_ready.wait(timeout=30):
@@ -331,7 +375,8 @@ class BarApp:
         # Phase 8: tray icon, Windows set-up (autostart, shortcuts, right-click menu),
         # and the pipe that a second start (shortcut, right-click menu) talks to.
         self.tray = Tray(self)
-        threading.Thread(target=self._sync_windows, daemon=True, name="windows-setup").start()
+        if not os.environ.get("MYAI_NO_WINDOWS_SETUP"):        # (the installer test leaves Windows alone)
+            threading.Thread(target=self._sync_windows, daemon=True, name="windows-setup").start()
         try:
             self.ipc = ipc.Server(self.data, self._on_message)
         except Exception:  # noqa: BLE001
@@ -343,7 +388,9 @@ class BarApp:
         if self.settings.get("watch_new_folders", True):
             self._start_folder_watch()
         log.info("Ready. Press %s to open the bar.", self.settings.get("hotkey", "alt+a").upper())
-        if not self.background:
+        if not keystore.get_key():                 # first start: the setup window, even when started quietly
+            self.open_home()
+        elif not self.background:
             self._on_message(*self._first)
 
     def _register_hotkeys(self) -> None:
@@ -620,6 +667,8 @@ class BarApp:
                            "folder_right_click_menu": windows_setup.folder_menu_on()},
             "info": {"model": s["model"]["name"], "backup": s["model"]["fallback"],
                      "chats_file": str(self.data / "chats.db"), "saving": self.save_chats},
+            "setup": {"has_key": bool(key := keystore.get_key()), "key": keystore.masked(key),
+                      "from_env_file": bool(keystore._from_env_file())},
         }
 
     def set_setting(self, key: str, value) -> dict:
@@ -724,7 +773,7 @@ class BarApp:
         if self.tray:
             self.tray.refresh()
         return self.home_state() | {"message": "Removed: start with Windows, shortcuts and the right-click "
-                                               "menu. Run main.py to start the assistant from now on."}
+                                               "menu. Starting the assistant again puts them back."}
 
     # ---------- voice ----------
     def voice_toggle(self) -> None:
@@ -771,6 +820,10 @@ class BarApp:
 
     def ask(self, text: str, spoken: bool = False) -> None:
         if self.busy or self.pending_approval or not text.strip():
+            return
+        if not self._agent_ready.is_set() and not keystore.get_key():
+            self.call("setStatus", "First add your free Gemini key in the setup window.")
+            self.open_home()
             return
         self.speaker.stop()
         self._spoken = spoken

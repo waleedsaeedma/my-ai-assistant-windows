@@ -14,6 +14,7 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
 OK, BAD, WARN = "[ OK ]", "[FAIL]", "[WARN]"
 
 PACKAGES = {
@@ -51,19 +52,22 @@ def check_packages() -> bool:
 
 
 def load_settings() -> dict:
-    return json.loads((ROOT / "config" / "settings.json").read_text(encoding="utf-8"))
+    import app_paths
+    app_paths.ensure_config()
+    return json.loads(app_paths.settings_path().read_text(encoding="utf-8"))
 
 
 def check_key_and_models(settings: dict) -> bool:
-    from dotenv import load_dotenv
     import httpx
+    from agent import keystore
 
-    load_dotenv(ROOT / ".env")
-    key = os.getenv("GOOGLE_API_KEY", "").strip()
-    if not key or key == "paste-your-key-here":
-        print(f"{BAD} No Gemini key in .env yet. Open .env, paste it after GOOGLE_API_KEY=, save.")
+    key = keystore.get_key()
+    if not key:
+        print(f"{BAD} No Gemini key yet. Start the assistant and paste it in the setup window "
+              "(developers: or put GOOGLE_API_KEY=... in .env).")
         return False
-    print(f"{OK} Gemini key found in .env ({len(key)} characters, not shown)")
+    where = ".env" if keystore._from_env_file() else "Windows Credential Manager"
+    print(f"{OK} Gemini key found in {where} ({len(key)} characters, not shown)")
 
     base = "https://generativelanguage.googleapis.com/v1beta"
     headers = {"x-goog-api-key": key}
@@ -123,7 +127,8 @@ def check_key_and_models(settings: dict) -> bool:
 
 
 def check_data_folder(settings: dict) -> bool:
-    data = Path(os.path.expandvars(settings["data_folder"]))
+    import app_paths
+    data = app_paths.data_dir()
     for sub in ("", "logs", "backups"):
         (data / sub).mkdir(parents=True, exist_ok=True)
     print(f"{OK} Data folder ready: {data}")
