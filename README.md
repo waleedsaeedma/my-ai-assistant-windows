@@ -10,12 +10,13 @@ Built with **LangGraph** (LangChain 1.x agents and middleware), the free **Gemin
 
 ## Demo
 
-[![My AI Assistant at work: a visible browser and a private-file check](video/demo-preview.gif)](video/my-ai-assistant-demo.mp4)
+[![My AI Assistant at work: a visible browser and a private-file check](video/demo-preview.gif)](https://waleedsaeedma.github.io/video/my-ai-assistant-demo.mp4)
 
-▶ **[Watch the full demo (3½ minutes)](video/my-ai-assistant-demo.mp4)**: web search, a visible browser,
+▶ **[Watch the full demo (3½ minutes)](https://waleedsaeedma.github.io/video/my-ai-assistant-demo.mp4)**: web search, a visible browser,
 files with approvals, a private file with the numbers hidden, a blocked system folder, selected text,
 a question about the screen, a reminder notification, and the chats / tasks / activity window.
 A real screen recording on a 2010 laptop, with demo files; the AI's thinking time is fast-forwarded (marked ×4).
+The video file is also in [video/](video/).
 
 ![The pop-up bar](docs/bar.png)
 
