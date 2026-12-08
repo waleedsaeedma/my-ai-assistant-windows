@@ -8,6 +8,15 @@ your approval, and personal files are checked on the laptop before anything reac
 Built with **LangGraph** (LangChain 1.x agents and middleware), the free **Gemini** API, **MCP** tool servers
 (Desktop Commander, Playwright) and a native-feeling **pywebview** UI. It runs on a 2010 laptop with 4 GB RAM.
 
+## Demo
+
+[![My AI Assistant at work: a visible browser and a private-file check](video/demo-preview.gif)](video/my-ai-assistant-demo.mp4)
+
+▶ **[Watch the full demo (3½ minutes)](video/my-ai-assistant-demo.mp4)**: web search, a visible browser,
+files with approvals, a private file with the numbers hidden, a blocked system folder, selected text,
+a question about the screen, a reminder notification, and the chats / tasks / activity window.
+A real screen recording on a 2010 laptop, with demo files; the AI's thinking time is fast-forwarded (marked ×4).
+
 ![The pop-up bar](docs/bar.png)
 
 ## Highlights

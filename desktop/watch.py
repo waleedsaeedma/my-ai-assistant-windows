@@ -22,7 +22,7 @@ import win32process
 from desktop import winfocus
 
 log = logging.getLogger("assistant.watch")
-BROWSER_PROFILE_MARK = r"myagent\browser\profile"
+
 
 
 class ExplorerView:
@@ -109,6 +109,12 @@ class ExplorerView:
         show_on_top(self._hwnd)
 
 
+def _profile_mark() -> str:
+    """The assistant's own Edge profile folder (in its data folder, wherever that is)."""
+    import app_paths
+    return str(app_paths.data_dir() / "browser" / "profile").lower()
+
+
 def _browser_pids() -> set[int]:
     """Process ids of the assistant's own Edge (found by its separate profile folder)."""
     try:
@@ -116,7 +122,7 @@ def _browser_pids() -> set[int]:
         wmi = win32com.client.GetObject("winmgmts:")
         procs = wmi.ExecQuery("SELECT ProcessId, CommandLine FROM Win32_Process WHERE Name='msedge.exe'")
         return {int(p.ProcessId) for p in procs
-                if p.CommandLine and BROWSER_PROFILE_MARK in p.CommandLine.lower()
+                if p.CommandLine and _profile_mark() in p.CommandLine.lower()
                 and "--type=" not in p.CommandLine}
     except Exception as exc:  # noqa: BLE001
         log.debug("Could not list Edge processes: %s", exc)
